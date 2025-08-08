@@ -1,0 +1,10 @@
+{
+  "variables": {
+    "settings": {
+      "client": "client_demo",
+      "context": "HOTELTEST",
+      "testMode": true,
+      "timeout": 25000
+    }
+  }
+}

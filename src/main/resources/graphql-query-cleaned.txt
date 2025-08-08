@@ -1,0 +1,1 @@
+query ($settings: HotelSettingsInput) { hotelX { search(settings: $settings) { context options { id accessCode } errors { code type description } warnings { code type description } } } }

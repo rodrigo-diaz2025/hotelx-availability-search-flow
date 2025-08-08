@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:dw="http://www.mulesoft.org/schema/mule/ee/dw"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" 
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+	xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/ee/dw http://www.mulesoft.org/schema/mule/ee/dw/current/dw.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd">
+	
+	<!-- HTTP Listener config -->
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="5970f880-8950-4d25-bf52-99d626efd4d1" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	
+	<!-- HTTP Request config (for TravelGateX) -->
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="11c71a03-5265-4e43-bedc-888646ec01dd" >
+		<http:request-connection protocol="HTTPS" host="api.travelgate.com" port="443" />
+	</http:request-config>
+	
+	<configuration-properties doc:name="Configuration properties" doc:id="c2599760-ad56-4fde-bae5-054e0a7cfc53" file="config.properties" />
+	
+	<flow name="hotelx-availability-search-flow" doc:id="31c552da-69d9-44f7-8a77-f8718f8775ff" >
+		<http:listener doc:name="Listener" doc:id="3c128f74-0e3a-4c03-9b6e-93d349113144" path="/hotelx/search" config-ref="HTTP_Listener_config"/>
+				
+		<set-variable variableName="graphqlQuery" 
+			value="#[readUrl('classpath://graphql-query-cleaned.txt','text/plain')]" />
+			
+		<set-variable variableName="variablesQuery" 
+			value="#[readUrl('classpath://variables-query.txt','application/json')]" />	
+					
+		<set-payload doc:name="Build Payload (as JSON)" 
+			value="#[write({ 
+				query: vars.graphqlQuery, 
+				variables: vars.variablesQuery.variables 
+			},'application/json')]"/>
+			    
+		<logger level="INFO" message="TravelGate Request: #[payload]" doc:name="Log Request" doc:id="1219178d-e3f0-4bb1-be1a-cb6b2e19fab7" />
+		
+		<!-- Call TravelGateX API -->        
+         <set-variable variableName="requestHeaders"
+                  value="#[{
+                      'Authorization': p('travelgatex.api.key'),
+                      'Content-Type': 'application/json'
+                  }]"
+                  doc:name="Set Headers Variable" />
+
+	    <!-- Realizar la solicitud HTTP -->
+		<logger level="INFO" message="#[vars.requestHeaders]" doc:name="Logger Before Call" doc:id="cc8fd05f-259d-4ade-aa5b-a2e4f8f8126a" />
+		
+		<http:request method="POST" config-ref="HTTP_Request_configuration" url="https://api.travelgate.com" doc:name="Call TravelGateX">
+	        <http:headers><![CDATA[#[vars.requestHeaders]]]></http:headers>
+	    </http:request>
+		<logger level="INFO" message="TravelGateX Response: #[payload]" doc:name="Log Response" doc:id="0d534770-d7ab-4f34-89ab-2b4aee6d6194" />      
+        
+        <!-- Log response -->	
+	</flow>
+</mule>
